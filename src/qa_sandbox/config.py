@@ -33,6 +33,11 @@ class ModelConfig(BaseModel):
     )
 
 
+class EnvironmentDefaults(BaseModel):
+    url: str | None = None
+    database_url: str | None = None
+
+
 class SandboxConfig(BaseModel):
     name: str
     app: AppConfig
@@ -42,6 +47,8 @@ class SandboxConfig(BaseModel):
     business_rules: str | None = None
     limits: Limits = Field(default_factory=Limits)
     model: ModelConfig = Field(default_factory=ModelConfig)
+    # Optional defaults for local runs, keyed by "baseline" / "candidate". CLI flags win.
+    environments: dict[str, EnvironmentDefaults] = Field(default_factory=dict)
 
     # Paths in the file are relative to the config file's directory.
     root: Path = Path(".")

@@ -38,3 +38,22 @@ def test_candidate_failing_to_start_is_a_finding():
 
 def test_missing_outcome_could_not_run():
     assert classify(None, outcome("c")) is Status.COULD_NOT_RUN
+
+
+def test_unmeasured_rule_is_could_not_run_not_passed():
+    b, c = outcome("b", r=True), outcome("c", r=True)
+    b.unmeasured = {"db": "no database URL"}
+    c.unmeasured = {"db": "no database URL"}
+    assert classify(b, c) is Status.COULD_NOT_RUN
+
+
+def test_measured_regression_still_reported_when_another_rule_unmeasured():
+    b, c = outcome("b", r=True), outcome("c", r=False)
+    c.unmeasured = {"db": "query failed"}
+    assert classify(b, c) is Status.REGRESSION
+
+
+def test_rule_measured_on_one_side_only_is_not_compared():
+    b, c = outcome("b"), outcome("c", r=False)
+    b.unmeasured = {"r": "no database URL"}
+    assert classify(b, c) is Status.COULD_NOT_RUN

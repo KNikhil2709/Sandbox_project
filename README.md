@@ -43,9 +43,10 @@ pytest
 qa-sandbox validate --config examples/orders-api/sandbox.yaml
 
 # Run the worked example (needs Docker): baseline vs. a candidate that double-invoices
+# URLs and database URLs for both builds come from the `environments` block in sandbox.yaml.
+docker compose -f examples/orders-api/docker-compose.yml down -v   # start from a clean database
 docker compose -f examples/orders-api/docker-compose.yml up -d --build
-qa-sandbox run --config examples/orders-api/sandbox.yaml \
-  --baseline-url http://localhost:8001 --candidate-url http://localhost:8002
+qa-sandbox run --config examples/orders-api/sandbox.yaml   # expect 1 Regression
 docker compose -f examples/orders-api/docker-compose.yml down -v
 ```
 

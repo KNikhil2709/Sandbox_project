@@ -23,8 +23,16 @@ def classify(
     if not baseline.started:
         return Status.COULD_NOT_RUN
 
-    b, c = baseline.violated, candidate.violated
+    # Only compare rules that were actually measured on both builds.
+    measured = baseline.checks.keys() & candidate.checks.keys()
+    b, c = baseline.violated & measured, candidate.violated & measured
     candidate_only = c - b
+    if candidate_only - set(expected_change_rules):
+        # A measured regression stands even if some other rule could not be measured.
+        return Status.REGRESSION
+    if baseline.unmeasured or candidate.unmeasured:
+        # Never report Passed for a check that produced no evidence.
+        return Status.COULD_NOT_RUN
     if candidate_only:
         if candidate_only <= set(expected_change_rules):
             return Status.EXPECTED_CHANGE

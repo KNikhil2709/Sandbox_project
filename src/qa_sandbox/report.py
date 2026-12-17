@@ -18,6 +18,14 @@ class ScenarioResult:
     note: str = ""
 
 
+def _observed(outcome: Outcome | None, rule: str) -> str:
+    if outcome is None:
+        return "not run"
+    if rule in outcome.unmeasured:
+        return f"not measured: {outcome.unmeasured[rule]}"
+    return str(outcome.observed.get(rule, "not measured"))
+
+
 def render_markdown(results: list[ScenarioResult], baseline_ref: str, candidate_ref: str) -> str:
     counts = {s: sum(r.status == s for r in results) for s in Status}
     lines = [
@@ -43,8 +51,8 @@ def render_markdown(results: list[ScenarioResult], baseline_ref: str, candidate_
             if r.note:
                 lines.append(f"_Note:_ {r.note}")
             for exp in sc.expectations:
-                b = r.baseline.observed.get(exp.rule) if r.baseline else None
-                c = r.candidate.observed.get(exp.rule) if r.candidate else None
+                b = _observed(r.baseline, exp.rule)
+                c = _observed(r.candidate, exp.rule)
                 lines.append(
                     f"- Rule **{exp.rule}**: expected `{exp.equals}`, "
                     f"baseline `{b}`, candidate `{c}`"

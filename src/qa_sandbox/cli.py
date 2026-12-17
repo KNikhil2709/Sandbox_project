@@ -5,7 +5,7 @@ from pathlib import Path
 import typer
 
 from .compare import classify
-from .config import load_config
+from .config import EnvironmentDefaults, SandboxConfig, load_config
 from .environments import Environment
 from .report import ScenarioResult, render_markdown
 from .runner import run_scenario
@@ -32,11 +32,21 @@ def validate_cmd(config: Path = typer.Option(..., help="Path to sandbox.yaml")) 
     raise typer.Exit(code=1 if bad else 0)
 
 
+def _environment(
+    cfg: SandboxConfig, label: str, ref: str, url: str | None, db: str | None
+) -> Environment:
+    defaults = cfg.environments.get(label, EnvironmentDefaults())
+    url = url or defaults.url
+    if not url:
+        raise typer.BadParameter(f"no URL for {label}: pass --{label}-url or set it in the config")
+    return Environment(label, ref, url, db or defaults.database_url)
+
+
 @app.command("run")
 def run_cmd(
     config: Path = typer.Option(..., help="Path to sandbox.yaml"),
-    baseline_url: str = typer.Option(...),
-    candidate_url: str = typer.Option(...),
+    baseline_url: str | None = typer.Option(None),
+    candidate_url: str | None = typer.Option(None),
     baseline_ref: str = typer.Option("deployed"),
     candidate_ref: str = typer.Option("merge-candidate"),
     baseline_db: str | None = typer.Option(None, envvar="QA_BASELINE_DATABASE_URL"),
@@ -45,8 +55,15 @@ def run_cmd(
 ) -> None:
     """Run approved scenarios on both builds and write a Markdown report."""
     cfg = load_config(config)
-    base = Environment("baseline", baseline_ref, baseline_url, baseline_db)
-    cand = Environment("candidate", candidate_ref, candidate_url, candidate_db)
+    base = _environment(cfg, "baseline", baseline_ref, baseline_url, baseline_db)
+    cand = _environment(cfg, "candidate", candidate_ref, candidate_url, candidate_db)
+    for env in (base, cand):
+        if not env.database_url:
+            typer.echo(
+                f"warning: no database URL for {env.label}; database checks will be "
+                "reported as Could not run",
+                err=True,
+            )
     scenarios, _ = load_scenarios(cfg.resolve(cfg.scenarios_dir))
 
     results: list[ScenarioResult] = []

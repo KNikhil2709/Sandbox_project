@@ -12,3 +12,12 @@ limits:
   timing_repeats: 3
 model:
   provider: none   # none | anthropic | ollama
+
+# Local demo defaults, matching docker-compose.yml. These are disposable test databases.
+environments:
+  baseline:
+    url: http://localhost:8001
+    database_url: postgresql://postgres:test@localhost:5433/orders
+  candidate:
+    url: http://localhost:8002
+    database_url: postgresql://postgres:test@localhost:5434/orders

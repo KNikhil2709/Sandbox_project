@@ -28,6 +28,7 @@ class Outcome:
     steps: list[StepResult] = field(default_factory=list)
     checks: dict[str, bool] = field(default_factory=dict)  # rule -> met?
     observed: dict[str, object] = field(default_factory=dict)  # rule -> observed value
+    unmeasured: dict[str, str] = field(default_factory=dict)  # rule -> why it wasn't measured
 
     @property
     def violated(self) -> set[str]:
@@ -61,8 +62,16 @@ def run_scenario(scenario: Scenario, env: Environment, timeout: float = 10.0) ->
             codes = [s.status_code for s in outcome.steps if s.step == exp.step]
             outcome.observed[exp.rule] = codes
             outcome.checks[exp.rule] = bool(codes) and all(c == exp.equals for c in codes)
-        elif exp.kind == "sql_count" and env.database_url and exp.query:
-            value = _sql_count(env.database_url, exp.query)
+        elif exp.kind == "sql_count":
+            if not env.database_url:
+                outcome.unmeasured[exp.rule] = f"no database URL configured for {env.label}"
+                continue
+            try:
+                value = _sql_count(env.database_url, exp.query or "")
+            except Exception as exc:  # noqa: BLE001 - any DB failure means "not measured"
+                reason = " ".join(str(exc).split())  # keep the report on one line
+                outcome.unmeasured[exp.rule] = f"database query failed on {env.label}: {reason}"
+                continue
             outcome.observed[exp.rule] = value
             outcome.checks[exp.rule] = value == exp.equals
     return outcome
