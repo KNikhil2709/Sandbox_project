@@ -1,0 +1,23 @@
+id: duplicate-payment-callback
+version: 1
+title: Duplicate successful payment callback creates one invoice
+reason: >
+  Payment providers can deliver the same callback more than once. A change to callback handling
+  must stay idempotent.
+source: approved
+fixture: orders/v1_seed.sql
+steps:
+  - name: payment_callback
+    method: POST
+    path: /payments/callback
+    json: { order_id: 1001, payment_id: "pay_test_1", status: "succeeded" }
+    repeat: 2
+expectations:
+  - rule: callbacks-acknowledged
+    kind: status
+    step: payment_callback
+    equals: 200
+  - rule: one-invoice-per-payment
+    kind: sql_count
+    query: "SELECT count(*) FROM invoices WHERE payment_id = 'pay_test_1'"
+    equals: 1

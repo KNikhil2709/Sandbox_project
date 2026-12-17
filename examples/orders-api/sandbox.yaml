@@ -1,0 +1,14 @@
+# Per-repo config: written once when the repo is connected, reused across PRs.
+name: orders-api-demo
+app:
+  compose_file: docker-compose.yml
+  health_path: /health
+scenarios_dir: ../../scenarios
+fixtures_dir: ../../fixtures
+business_rules: rules.md
+limits:
+  max_exploratory_scenarios: 5
+  max_runtime_seconds: 600
+  timing_repeats: 3
+model:
+  provider: none   # none | anthropic | ollama
